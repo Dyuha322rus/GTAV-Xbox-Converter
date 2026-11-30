@@ -1,0 +1,6 @@
+Building option: game GTASA
+E:\convert\GTAV-Xbox-Converter\Converter\sc1_01_build1+xdr
+E:\convert\GTAV-Xbox-Converter\Converter\sc1_01_det_02+xdr
+E:\convert\GTAV-Xbox-Converter\Converter\sc1_01_grnd01+xdr
+E:\convert\GTAV-Xbox-Converter\Converter\sc1_01_grnd02+xdr
+E:\convert\GTAV-Xbox-Converter\Converter\sc1_01_leanprk_build2+xdr

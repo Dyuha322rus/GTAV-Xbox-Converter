@@ -1,0 +1,233 @@
+Conversion started...
+sc1_01_build1
+  [Mat 0] normal_spec.sps
+    -> HardAlphaBlend = 1.000
+    -> WetnessMultiplier = 1.000
+    -> Bumpiness = 1.000
+    -> specMapIntMask = (1.00, 0.00, 0.00)
+    -> SpecularIntensityMult = 0.125
+    -> SpecularFalloffMult = 30.000
+    -> SpecularFresnel = 0.750
+  [Mat 1] default.sps
+    -> HardAlphaBlend = 1.000
+    -> WetnessMultiplier = 1.000
+  [Mat 2] normal_spec.sps
+    -> HardAlphaBlend = 1.000
+    -> WetnessMultiplier = 1.000
+    -> Bumpiness = 1.000
+    -> specMapIntMask = (1.00, 0.00, 0.00)
+    -> SpecularIntensityMult = 0.200
+    -> SpecularFalloffMult = 10.000
+    -> SpecularFresnel = 0.200
+  [Mat 3] default.sps
+    -> HardAlphaBlend = 1.000
+    -> WetnessMultiplier = 1.000
+  [Mat 4] normal_spec_tnt.sps
+    -> HardAlphaBlend = 1.000
+    -> WetnessMultiplier = 1.000
+    -> Bumpiness = 1.000
+    -> specMapIntMask = (1.00, 0.00, 0.00)
+    -> SpecularIntensityMult = 0.060
+    -> SpecularFalloffMult = 10.000
+    -> SpecularFresnel = 0.750
+  [Mat 5] normal_spec.sps
+    -> HardAlphaBlend = 1.000
+    -> WetnessMultiplier = 1.000
+    -> Bumpiness = 1.000
+    -> specMapIntMask = (1.00, 0.00, 0.00)
+    -> SpecularIntensityMult = 0.250
+    -> SpecularFalloffMult = 30.000
+    -> SpecularFresnel = 0.750
+  [Mat 6] default.sps
+    -> HardAlphaBlend = 1.000
+    -> WetnessMultiplier = 1.000
+  [Mat 7] normal_spec.sps
+    -> HardAlphaBlend = 1.000
+    -> WetnessMultiplier = 1.000
+    -> Bumpiness = 0.500
+    -> specMapIntMask = (1.00, 0.00, 0.00)
+    -> SpecularIntensityMult = 0.100
+    -> SpecularFalloffMult = 30.000
+    -> SpecularFresnel = 0.750
+  [Mat 8] normal.sps
+    -> HardAlphaBlend = 1.000
+    -> WetnessMultiplier = 1.000
+    -> Bumpiness = 0.300
+    -> SpecularIntensityMult = 0.000
+    -> SpecularFalloffMult = 30.000
+    -> SpecularFresnel = 0.750
+  [Mat 9] normal.sps
+    -> HardAlphaBlend = 1.000
+    -> WetnessMultiplier = 1.000
+    -> Bumpiness = 1.000
+    -> SpecularIntensityMult = 0.000
+    -> SpecularFalloffMult = 30.000
+    -> SpecularFresnel = 0.750
+  [Mat 10] cutout.sps
+    -> HardAlphaBlend = 0.000
+    -> WetnessMultiplier = 1.000
+  [Mat 11] normal.sps
+    -> HardAlphaBlend = 1.000
+    -> WetnessMultiplier = 1.000
+    -> Bumpiness = 1.000
+    -> SpecularIntensityMult = 0.125
+    -> SpecularFalloffMult = 30.000
+    -> SpecularFresnel = 0.750
+  [Mat 12] default.sps
+    -> HardAlphaBlend = 1.000
+    -> WetnessMultiplier = 1.000
+  [Mat 13] normal_spec.sps
+    -> HardAlphaBlend = 1.000
+    -> WetnessMultiplier = 1.000
+    -> Bumpiness = 1.000
+    -> specMapIntMask = (1.00, 0.00, 0.00)
+    -> SpecularIntensityMult = 0.500
+    -> SpecularFalloffMult = 100.000
+    -> SpecularFresnel = 0.200
+  [Mat 14] __UNKNOWN_SHADER__
+    -> HardAlphaBlend = 1.000
+    -> specMapIntMask = (1.00, 0.00, 0.00)
+    -> SpecularIntensityMult = 0.125
+    -> SpecularFalloffMult = 100.000
+    -> SpecularFresnel = 0.970
+  [Mat 15] default.sps
+    -> HardAlphaBlend = 1.000
+    -> WetnessMultiplier = 1.000
+  [Mat 16] default.sps
+    -> HardAlphaBlend = 1.000
+    -> WetnessMultiplier = 1.000
+  [Mat 17] normal_spec.sps
+    -> HardAlphaBlend = 1.000
+    -> WetnessMultiplier = 1.000
+    -> Bumpiness = 1.000
+    -> specMapIntMask = (1.00, 0.00, 0.00)
+    -> SpecularIntensityMult = 0.125
+    -> SpecularFalloffMult = 100.000
+    -> SpecularFresnel = 0.750
+  [Mat 18] normal_spec.sps
+    -> HardAlphaBlend = 1.000
+    -> WetnessMultiplier = 1.000
+    -> Bumpiness = 1.500
+    -> specMapIntMask = (1.00, 0.00, 0.00)
+    -> SpecularIntensityMult = 0.600
+    -> SpecularFalloffMult = 30.000
+    -> SpecularFresnel = 0.750
+  [Mat 19] normal_spec.sps
+    -> HardAlphaBlend = 1.000
+    -> WetnessMultiplier = 1.000
+    -> Bumpiness = 1.500
+    -> specMapIntMask = (1.00, 0.00, 0.00)
+    -> SpecularIntensityMult = 0.600
+    -> SpecularFalloffMult = 30.000
+    -> SpecularFresnel = 0.750
+  [Mat 20] default.sps
+    -> HardAlphaBlend = 1.000
+    -> WetnessMultiplier = 1.000
+  [Mat 21] default.sps
+    -> HardAlphaBlend = 1.000
+    -> WetnessMultiplier = 1.000
+  [Mat 22] default.sps
+    -> HardAlphaBlend = 1.000
+    -> WetnessMultiplier = 1.000
+  [Mat 23] default.sps
+    -> HardAlphaBlend = 1.000
+    -> WetnessMultiplier = 1.000
+  [Mat 24] cutout.sps
+    -> HardAlphaBlend = 1.000
+    -> WetnessMultiplier = 1.000
+  [Mat 25] decal.sps
+    -> WetnessMultiplier = 1.000
+    -> SpecularIntensityMult = 0.000
+    -> SpecularFalloffMult = 100.000
+    -> SpecularFresnel = 0.970
+sc1_01_det_02
+  [Mat 0] decal_tnt.sps
+    -> WetnessMultiplier = 1.000
+    -> SpecularIntensityMult = 0.000
+    -> SpecularFalloffMult = 100.000
+    -> SpecularFresnel = 0.970
+  [Mat 1] decal.sps
+    -> WetnessMultiplier = 1.000
+    -> SpecularIntensityMult = 0.000
+    -> SpecularFalloffMult = 100.000
+    -> SpecularFresnel = 0.970
+  [Mat 2] decal.sps
+    -> WetnessMultiplier = 1.000
+    -> SpecularIntensityMult = 0.000
+    -> SpecularFalloffMult = 100.000
+    -> SpecularFresnel = 0.970
+  [Mat 3] cutout.sps
+    -> HardAlphaBlend = 0.000
+    -> WetnessMultiplier = 1.000
+  [Mat 4] normal_decal.sps
+    -> WetnessMultiplier = 1.000
+    -> Bumpiness = 1.000
+    -> SpecularIntensityMult = 0.000
+    -> SpecularFalloffMult = 10.000
+    -> SpecularFresnel = 0.970
+  [Mat 5] decal.sps
+    -> WetnessMultiplier = 1.000
+    -> SpecularIntensityMult = 0.000
+    -> SpecularFalloffMult = 100.000
+    -> SpecularFresnel = 0.970
+  [Mat 6] normal_spec.sps
+    -> HardAlphaBlend = 1.000
+    -> WetnessMultiplier = 1.000
+    -> Bumpiness = 1.000
+    -> specMapIntMask = (1.00, 0.00, 0.00)
+    -> SpecularIntensityMult = 0.125
+    -> SpecularFalloffMult = 100.000
+    -> SpecularFresnel = 0.750
+  [Mat 7] decal.sps
+    -> WetnessMultiplier = 1.000
+    -> SpecularIntensityMult = 0.000
+    -> SpecularFalloffMult = 100.000
+    -> SpecularFresnel = 0.750
+  [Mat 8] cutout.sps
+    -> HardAlphaBlend = 1.000
+    -> WetnessMultiplier = 1.000
+  [Mat 9] decal.sps
+    -> WetnessMultiplier = 1.000
+    -> SpecularIntensityMult = 0.000
+    -> SpecularFalloffMult = 100.000
+    -> SpecularFresnel = 0.750
+  [Mat 10] cutout.sps
+    -> HardAlphaBlend = 1.000
+    -> WetnessMultiplier = 1.000
+sc1_01_grnd01
+  [Mat 0] terrain_cb_w_4lyr_2tex.sps
+  [Terrain Layer 0] tex: IM_Road_012
+  [Terrain Normal 0] tex: IM_concrete25_N
+  [Terrain Layer 1] tex: im_concrete22
+  [Terrain Normal 1] tex: im_concrete22_n
+  [Terrain Layer 2] tex: im_concrete31
+  [Terrain Normal 2] tex: IM_Concrete14_N
+  [Terrain Layer 3] tex: IM_Road_001b
+  [Terrain Normal 3] tex: IM_Road_001b_N
+    -> Bumpiness = 1.000
+    -> SpecularIntensityMult = 0.000
+    -> SpecularFalloffMult = 32.000
+  [Mat 1] normal_spec.sps
+    -> HardAlphaBlend = 1.000
+    -> WetnessMultiplier = 1.000
+    -> Bumpiness = 1.200
+    -> specMapIntMask = (1.00, 0.00, 0.00)
+    -> SpecularIntensityMult = 0.150
+    -> SpecularFalloffMult = 30.000
+    -> SpecularFresnel = 0.750
+  [Mat 2] normal_spec_decal.sps
+    -> WetnessMultiplier = 1.000
+    -> Bumpiness = 1.000
+    -> specMapIntMask = (1.00, 0.00, 0.00)
+    -> SpecularIntensityMult = 1.000
+    -> SpecularFalloffMult = 40.000
+    -> SpecularFresnel = 0.970
+  [Mat 3] normal_spec_decal.sps
+    -> WetnessMultiplier = 1.000
+    -> Bumpiness = 1.000
+    -> specMapIntMask = (1.00, 0.00, 0.00)
+    -> SpecularIntensityMult = 0.700
+    -> SpecularFalloffMult = 20.000
+    -> SpecularFresnel = 0.750
+
+Conversion finished.

@@ -77,6 +77,9 @@
     <ClInclude Include="WDRConverter.h">
       <Filter>Заголовочные файлы</Filter>
     </ClInclude>
+    <ClInclude Include="GtaColFile.h">
+      <Filter>Заголовочные файлы</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <Library Include="rtworld.lib">
@@ -85,14 +88,8 @@
     <Library Include="zlib\zdll.lib">
       <Filter>Файлы ресурсов</Filter>
     </Library>
-    <Library Include="E:\Program Files\Microsoft DirectX SDK (June 2010)\Lib\x86\d3dcompiler.lib">
-      <Filter>Файлы ресурсов</Filter>
-    </Library>
-    <Library Include="E:\Program Files\Microsoft DirectX SDK (June 2010)\Lib\x86\d3dx9.lib">
-      <Filter>Файлы ресурсов</Filter>
-    </Library>
-    <Library Include="E:\Program Files\Microsoft DirectX SDK (June 2010)\Lib\x86\d3d9.lib">
-      <Filter>Файлы ресурсов</Filter>
-    </Library>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="packages.config" />
   </ItemGroup>
 </Project>

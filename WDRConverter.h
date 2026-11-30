@@ -12,6 +12,7 @@
 #include "LogFile.h"
 #include "ModelReader.h"
 #include "CClump.h"
+#include "GtaColFile.h"
 #define DEL_ARRAY(array) if (array){/*return;*/delete[] array;array = NULL;}
 #define DEL(array) if (array){/*return;*/delete array;array = NULL; }
 
@@ -25,15 +26,15 @@ std::vector<CShaderName> shaderNames;
 
 char noName[] = "__UNKNOWN_SHADER__";
 
-void GetShaders(char *fileName)
+void GetShaders(char* fileName)
 {
 	CShaderName shader;
-	_splitpath_s(fileName, NULL,0, NULL,0, shader.name,100, NULL,0);
+	_splitpath_s(fileName, NULL, 0, NULL, 0, shader.name, 100, NULL, 0);
 	shader.hash = GetHashKey(shader.name, 0);
 	shaderNames.push_back(shader);
 }
 
-char *GetShaderName(unsigned int hash)
+char* GetShaderName(unsigned int hash)
 {
 	for (UINT i = 0; i < shaderNames.size(); i++)
 	{
@@ -43,7 +44,55 @@ char *GetShaderName(unsigned int hash)
 	return noName;
 }
 
-RSC_DRAWABLE XDrawableReadHeader(CResource *XdrFile)
+const char* ResolveShaderName(unsigned int nameHash, unsigned int spsHash = 0)
+{
+	char* fromFolder = GetShaderName(nameHash);
+	if (strcmp(fromFolder, noName) != 0)
+		return fromFolder;
+
+	// Сначала проверяем точный хэш пресета .sps (отличает cutout.sps от default.sps)
+	if (spsHash != 0) {
+		static const char* kKnownSps[] = {
+			"cutout.sps", "normal_cutout.sps", "cutout_tnt.sps", "normal_cutout_tnt.sps",
+			"default.sps", "default_tnt.sps",
+			"normal.sps", "normal_tnt.sps", "normal_spec.sps", "normal_spec_tnt.sps", "normal_spec_pxm.sps",
+			"decal.sps", "decal_tnt.sps", "normal_decal.sps", "normal_spec_decal.sps",
+			"decal_dirt.sps", "decal_shadow.sps", "decal_glue.sps", "decal_spec_only.sps", "decal_amb_only.sps",
+			"spec.sps", "spec_tnt.sps", "normal_detail.sps", "normal_detail_tnt.sps", "normal_spec_detail.sps", 
+			"cable.sps", "cable_tnt.sps", "terrain_cb_w_4lyr.sps", "terrain_cb_w_4lyr_tnt.sps", "terrain_cb_w_4lyr_cm.sps", "terrain_cb_w_4lyr_cm_tnt.sps",
+			"terrain_cb_4lyr.sps", "terrain_cb_4lyr_cm.sps", "terrain_cb_4lyr_cm_tnt.sps",
+			"terrain_cb_w_4lyr_2tex.sps", "terrain_cb_w_4lyr_2tex_pxm.sps",
+			"terrain_cb_w_4lyr_2tex_blend.sps", "terrain_cb_w_4lyr_2tex_blend_tnt.sps", "normal_decal_tnt.sps"
+		};
+		for (const char* sps : kKnownSps) {
+			if (GetHashKey((char*)sps, 0) == spsHash)
+				return sps;
+		}
+	}
+
+	static const char* kKnownShaders[] = {
+		"default", "default_tnt",
+		"normal", "normal_tnt", "normal_spec", "normal_spec_tnt", "normal_spec_pxm",
+		"decal", "decal_tnt", "normal_decal", "normal_spec_decal",
+		"decal_dirt", "decal_shadow", "decal_glue", "decal_spec_only", "decal_amb_only",
+		"cutout", "normal_cutout", "cutout_tnt", "normal_cutout_tnt",
+		"terrain_cb_w_4lyr", "terrain_cb_w_4lyr_2tex", "terrain_cb_w_4lyr_2tex_pxm",
+		"terrain_cb_4lyr", "terrain_cb_w_4lyr_2tex_blend", "terrain_cb_w_4lyr_2tex_blend_tnt",
+		"terrain_cb_w_4lyr_tnt", "terrain_cb_w_4lyr_cm", "terrain_cb_w_4lyr_cm_tnt",
+		"terrain_cb_4lyr_cm", "terrain_cb_4lyr_cm_tnt",
+		"emissive", "emissivenight", "glass", "glass_pv", "glass_env", "glass_spec",
+		"trees", "trees_tnt", "trees_lod", "trees_lod_tnt", "trees_normal", "trees_normal_spec", "trees_normal_diffspec_tnt",
+		"spec", "spec_tnt", "normal_detail", "normal_detail_tnt", "normal_spec_detail", "cable", "cable_tnt", "normal_decal_tnt"
+	};
+
+	for (const char* name : kKnownShaders) {
+		if (GetHashKey((char*)name, 0) == nameHash)
+			return name;
+	}
+	return noName;
+}
+
+RSC_DRAWABLE XDrawableReadHeader(CResource* XdrFile)
 {
 	RSC_DRAWABLE Drawable;
 	XdrFile->ReadCpu(&Drawable, sizeof(RSC_DRAWABLE));
@@ -52,7 +101,7 @@ RSC_DRAWABLE XDrawableReadHeader(CResource *XdrFile)
 	return Drawable;
 }
 
-RSC_DRAWABLE XDrawableReadHeaderAtPtr(CResource *XdrFile, RSC_POINTER Ptr)
+RSC_DRAWABLE XDrawableReadHeaderAtPtr(CResource* XdrFile, RSC_POINTER Ptr)
 {
 	RSC_DRAWABLE Drawable;
 	XdrFile->ReadAtPointer(Ptr, &Drawable, sizeof(RSC_DRAWABLE));
@@ -61,8 +110,8 @@ RSC_DRAWABLE XDrawableReadHeaderAtPtr(CResource *XdrFile, RSC_POINTER Ptr)
 	return Drawable;
 }
 
-void XDrawableDebugHeader(RSC_DRAWABLE *Drawable){
-	if (bDebug){
+void XDrawableDebugHeader(RSC_DRAWABLE* Drawable) {
+	if (bDebug) {
 		printf("Reading Xenon Drawable Object\n");
 		printf("Bounding Box Info:\n");
 		printf("Min AABB: %f, %f, %f.\n", Drawable->aabbMin.x, Drawable->aabbMin.y, Drawable->aabbMin.z);
@@ -71,14 +120,14 @@ void XDrawableDebugHeader(RSC_DRAWABLE *Drawable){
 		printf("Radius: %f.\n", Drawable->center.w);
 	}
 }
-void XDrawableDebugModelInfo(RSC_MODEL *Model,int nId){
-	if (bDebug){
+void XDrawableDebugModelInfo(RSC_MODEL* Model, int nId) {
+	if (bDebug) {
 		printf("Reading Xenon Drawable Object Model %i\n", nId);
 		printf("Geometry Count: %i\n", Model->geometriesCount);
 	}
 }
 
-RSC_COLLECTION XDrawableReadPtrCollectionAtPtr(CResource *XdrFile, RSC_POINTER Ptr)
+RSC_COLLECTION XDrawableReadPtrCollectionAtPtr(CResource* XdrFile, RSC_POINTER Ptr)
 {
 	RSC_COLLECTION PtrCollection;
 	XdrFile->ReadAtPointer(Ptr, &PtrCollection, sizeof(RSC_COLLECTION));
@@ -86,13 +135,13 @@ RSC_COLLECTION XDrawableReadPtrCollectionAtPtr(CResource *XdrFile, RSC_POINTER P
 	return PtrCollection;
 }
 
-CFrame XDrawableToDrawableGetFrame(int nID,char* sName)
+CFrame XDrawableToDrawableGetFrame(int nID, char* sName)
 {
 	CFrame Frame;
 
 	Frame.parentFrame = nID == 0 ? -1 : 0;
 	Frame.matrixFlags = 0;
-	if (strlen(sName)<=23)
+	if (strlen(sName) <= 23)
 		strcpy_s(Frame.name, sName);
 	else
 		strcpy_s(Frame.name, "tomuchsymbols");
@@ -102,17 +151,17 @@ CFrame XDrawableToDrawableGetFrame(int nID,char* sName)
 	return Frame;
 }
 
-CModelInstance XDrawableToDrawableGetAtomicInfo(RSC_DRAWABLE *DrawableHeader)
+CModelInstance XDrawableToDrawableGetAtomicInfo(RSC_DRAWABLE* DrawableHeader)
 {
 	CModelInstance AtomicHeader;
-	AtomicHeader.bbox.aabbMax = *(Vector3 *)&DrawableHeader->aabbMax;
-	AtomicHeader.bbox.aabbMin = *(Vector3 *)&DrawableHeader->aabbMin;
-	AtomicHeader.bsphere.center = *(Vector3 *)&DrawableHeader->center;
+	AtomicHeader.bbox.aabbMax = *(Vector3*)&DrawableHeader->aabbMax;
+	AtomicHeader.bbox.aabbMin = *(Vector3*)&DrawableHeader->aabbMin;
+	AtomicHeader.bsphere.center = *(Vector3*)&DrawableHeader->center;
 	AtomicHeader.bsphere.radius = DrawableHeader->center.w;
 	return AtomicHeader;
 }
 
-CRageGeometry XDrawableToDrawableGetGeometry(CResource *XdrFile, RSC_GEOMETRY* XGeometry,UINT nShaderID){
+CRageGeometry XDrawableToDrawableGetGeometry(CResource* XdrFile, RSC_GEOMETRY* XGeometry, UINT nShaderID) {
 	CRageGeometry outGeometry;
 	RSC_INDEXBUFFER iBuffer;
 	RSC_VERTEXBUFFER vBuffer;
@@ -137,15 +186,15 @@ CRageGeometry XDrawableToDrawableGetGeometry(CResource *XdrFile, RSC_GEOMETRY* X
 
 	XdrFile->ReadAtPointer(vBuffer.declaration, &outGeometry.rageDeclaration, sizeof(grcVertexDeclaration));
 	outGeometry.rageDeclaration.SwapData();
-	
+
 	outGeometry.shaderId = nShaderID;
 	outGeometry.vertexCount = XGeometry->vertexCount;
 	return outGeometry;
 }
 
-CMaterial XDrawableToDrawableGetMaterial(CResource *XDRFile, RSC_TEXTURE_V *Texture, UINT xShaderNameHash){
+CMaterial XDrawableToDrawableGetMaterial(CResource* XDRFile, RSC_TEXTURE_V* Texture, UINT xShaderNameHash) {
 	CMaterial outMat;
-	if (Texture&&XDRFile){
+	if (Texture && XDRFile) {
 		char temp[512];
 		XDRFile->ReadStringAtPointer(Texture->GetName(), temp, 200);
 		outMat.Set(temp, CColor(255, 255, 255, 255), xShaderNameHash);
@@ -164,11 +213,11 @@ BOOL DirectoryExists(LPCTSTR szPath)
 		(dwAttrib & FILE_ATTRIBUTE_DIRECTORY));
 }
 
-int GetGPUDataOffset(int offs){
+int GetGPUDataOffset(int offs) {
 	return ((offs >> 8) << 16) >> 8;
 }
 
-void DoTheSwizzle(unsigned char* img, int size){
+void DoTheSwizzle(unsigned char* img, int size) {
 	for (int i = 0; i < size; i += 4)
 	{
 		int tmp[2];
@@ -181,12 +230,12 @@ void DoTheSwizzle(unsigned char* img, int size){
 	}
 }
 
-void XDrawableConvertInternalTexDict(CResource *XDRFile, RSC_SHADERGOUP* shaderGroup, char *name){
+void XDrawableConvertInternalTexDict(CResource* XDRFile, RSC_SHADERGOUP* shaderGroup, char* name) {
 	CTexDictionary txd;
 	CImage image;
-	RSC_TEXTURE_V *texRsc;
+	RSC_TEXTURE_V* texRsc;
 	RSC_TXD txdRsc;
-	RSC_POINTER *texturesPtrs;
+	RSC_POINTER* texturesPtrs;
 	char temp[1024];
 	if (shaderGroup->texDictionary.dataType)
 	{
@@ -230,7 +279,7 @@ void XDrawableConvertInternalTexDict(CResource *XDRFile, RSC_SHADERGOUP* shaderG
 				image.height = texRsc->GetHeight();
 				image.width = texRsc->GetWidth();
 				image.levels = texRsc->GetLevels();
-				image.stride = image.width/2;
+				image.stride = image.width / 2;
 				// calculate pixelDataSize
 				image.pixelsSize = image.stride * image.height;
 				/*for (int j = 2; j <= image.levels; j++)
@@ -262,7 +311,7 @@ void XDrawableConvertInternalTexDict(CResource *XDRFile, RSC_SHADERGOUP* shaderG
 	}
 }
 
-void GenerateConvertCollision(char*colName, char* nameHash, CClump *clump, RSC_DRAWABLE *DrawableHeader,bool bEmpty){
+void GenerateConvertCollision(char* colName, char* nameHash, CClump* clump, RSC_DRAWABLE* DrawableHeader, bool bEmpty) {
 	char colHelper[64];
 	if (strrchr(colName, '\\')) strrchr(colName, '\\')[0] = '\0';
 	strcat(colName, ".col");
@@ -274,7 +323,7 @@ void GenerateConvertCollision(char*colName, char* nameHash, CClump *clump, RSC_D
 	strcat(colName, ".col");
 
 	unsigned int numGeoms = clump->frames[0].atomics[0].geometries.size();
-	RpGeometryOptimised **optList = new RpGeometryOptimised *[numGeoms];
+	RpGeometryOptimised** optList = new RpGeometryOptimised * [numGeoms];
 	unsigned int vertCounter = 0;
 	unsigned int faceCounter = 0;
 	unsigned int newFaceCount = 0;
@@ -304,10 +353,17 @@ void GenerateConvertCollision(char*colName, char* nameHash, CClump *clump, RSC_D
 			optList[i] = new RpGeometryOptimised(clump->frames[0].atomics[0].geometries[i].facesCount, clump->frames[0].atomics[0].geometries[i].vertexCount,
 				clump->frames[0].atomics[0].meshes[i].indices, &clump->frames[0].atomics[0].positions[vertCounter], clump->frames[0].atomics[0].geometries[i].shaderId,
 				vertCounter);
+
+			// --- ИСПРАВЛЕНИЕ: СЧИТАЕМ РЕАЛЬНОЕ КОЛИЧЕСТВО ГРАНЕЙ ---
+			optList[i]->numTriangles = clump->frames[0].atomics[0].geometries[i].indexCount / 3;
+			// --------------------------------------------------------
+
 			if (totalVerts > 30000)
 			{
-				_rtGeometryOptimize((RpGeometry *)optList[i], 0.5f);
+				_rtGeometryOptimize((RpGeometry*)optList[i], 0.5f);
 			}
+
+			// Теперь newFaceCount будет правильным
 			newFaceCount += optList[i]->numTriangles;
 			newVertsCount += optList[i]->numVertices;
 		}
@@ -319,23 +375,23 @@ void GenerateConvertCollision(char*colName, char* nameHash, CClump *clump, RSC_D
 		printf("ERROR: Too many faces/vertices in COL model");
 	}
 
-	if (newVertsCount < 30000 || !bEmpty){
+	if (newVertsCount < 30000 || !bEmpty) {
 
-		RwStream *col = gtaRwStreamOpen(rwSTREAMFILENAME, rwSTREAMAPPEND, colName);
+		RwStream* col = gtaRwStreamOpen(rwSTREAMFILENAME, rwSTREAMAPPEND, colName);
 		CollisionModel2 colmodel;
 		colmodel.fourcc = '2LOC';
 		colmodel.flags = 2;
 		strcpy(colmodel.name, nameHash);
 		colmodel.unused = 0;
 		colmodel.modelIndex = 20000;
-		colmodel.bbox.Set(*(Vector3 *)&DrawableHeader->aabbMin, *(Vector3 *)&DrawableHeader->aabbMax);
+		colmodel.bbox.Set(*(Vector3*)&DrawableHeader->aabbMin, *(Vector3*)&DrawableHeader->aabbMax);
 		/*colmodel.bbox.aabbMax.x -= drawable.center.x;
 		colmodel.bbox.aabbMax.y -= drawable.center.y;
 		colmodel.bbox.aabbMax.z -= drawable.center.z;
 		colmodel.bbox.aabbMin.x -= drawable.center.x;
 		colmodel.bbox.aabbMin.y -= drawable.center.y;
 		colmodel.bbox.aabbMin.z -= drawable.center.z;*/
-		colmodel.bsphere.center = *(Vector3 *)&DrawableHeader->center;
+		colmodel.bsphere.center = *(Vector3*)&DrawableHeader->center;
 		colmodel.bsphere.radius = DrawableHeader->center.w;
 		//colmodel.bsphere.center = Vector3(0,0,0);
 		colmodel.numBoxes = 0;
@@ -348,11 +404,11 @@ void GenerateConvertCollision(char*colName, char* nameHash, CClump *clump, RSC_D
 		unsigned int verticesSize = newVertsCount * 6;
 		if (verticesSize % 4)
 			verticesSize += 2;
-		colmodel.size = sizeof(CollisionModel2)+colmodel.numFaces * 8 + verticesSize - 8;
-		colmodel.offsetVertices = sizeof(CollisionModel2)-4;
+		colmodel.size = sizeof(CollisionModel2) + colmodel.numFaces * 8 + verticesSize - 8;
+		colmodel.offsetVertices = sizeof(CollisionModel2) - 4;
 		colmodel.offsetFaces = colmodel.offsetVertices + verticesSize;
 		gtaRwStreamWrite(col, &colmodel, sizeof(CollisionModel2));
-		ColVertex *colVerts = new ColVertex[newVertsCount];
+		ColVertex* colVerts = new ColVertex[newVertsCount];
 
 		vertCounter = 0;
 		for (UINT j = 0; j < clump->frames[0].atomics[0].geometries.size(); j++)
@@ -371,8 +427,8 @@ void GenerateConvertCollision(char*colName, char* nameHash, CClump *clump, RSC_D
 
 		gtaRwStreamWrite(col, colVerts, verticesSize);
 		DEL_ARRAY(colVerts)
-			ColTriangle *colTris = new ColTriangle[colmodel.numFaces];
-		char *matName;
+			ColTriangle* colTris = new ColTriangle[colmodel.numFaces];
+		char* matName;
 		unsigned short matId;
 
 		faceCounter = 0;
@@ -470,21 +526,21 @@ void GenerateConvertCollision(char*colName, char* nameHash, CClump *clump, RSC_D
 	}
 	else
 	{
-		RwStream *col = gtaRwStreamOpen(rwSTREAMFILENAME, rwSTREAMAPPEND, colName);
+		RwStream* col = gtaRwStreamOpen(rwSTREAMFILENAME, rwSTREAMAPPEND, colName);
 		CollisionModel2 colmodel;
 		colmodel.fourcc = '2LOC';
 		colmodel.flags = 2;
 		strcpy(colmodel.name, nameHash);
 		colmodel.unused = 0;
 		colmodel.modelIndex = 20000;
-		colmodel.bbox.Set(*(Vector3 *)&DrawableHeader->aabbMin, *(Vector3 *)&DrawableHeader->aabbMax);
+		colmodel.bbox.Set(*(Vector3*)&DrawableHeader->aabbMin, *(Vector3*)&DrawableHeader->aabbMax);
 		/*colmodel.bbox.aabbMax.x -= drawable.center.x;
 		colmodel.bbox.aabbMax.y -= drawable.center.y;
 		colmodel.bbox.aabbMax.z -= drawable.center.z;
 		colmodel.bbox.aabbMin.x -= drawable.center.x;
 		colmodel.bbox.aabbMin.y -= drawable.center.y;
 		colmodel.bbox.aabbMin.z -= drawable.center.z;*/
-		colmodel.bsphere.center = *(Vector3 *)&DrawableHeader->center;
+		colmodel.bsphere.center = *(Vector3*)&DrawableHeader->center;
 		colmodel.bsphere.radius = DrawableHeader->center.w;
 		//colmodel.bsphere.center = Vector3(0,0,0);
 		colmodel.numBoxes = 0;
@@ -502,18 +558,18 @@ void GenerateConvertCollision(char*colName, char* nameHash, CClump *clump, RSC_D
 	}
 }
 
-void ConvertXDrawableSectionToDFF(CResource *XDRFile, RSC_DRAWABLE* DrawableHeader, char *nameHash, char *name, char *modelName, char *colName, char *fileName, bool bEmpty){
+void ConvertXDrawableSectionToDFF(CResource* XDRFile, RSC_DRAWABLE* DrawableHeader, char* nameHash, char* name, char* modelName, char* colName, char* fileName, bool bEmpty) {
 	RSC_COLLECTION ModelsCollection;
 	RSC_POINTER* aModelPtrs;
 	RSC_MODEL* aModels;
-	RSC_POINTER * aGeometryPtrs;
-	RSC_GEOMETRY * aGeometries;
-	USHORT *aSMappings;
+	RSC_POINTER* aGeometryPtrs;
+	RSC_GEOMETRY* aGeometries;
+	USHORT* aSMappings;
 	CClump clump;
 
 	RSC_SHADERGOUP ShaderGroup;
-	RSC_POINTER * aShadersPtrs;
-	RSC_SHADERPARAM *aShaderParams;
+	RSC_POINTER* aShadersPtrs;
+	RSC_SHADERPARAM* aShaderParams;
 	RSC_SHADER Shader;
 	RSC_TEXTURE_V Texture;
 	for (int nLodLevel = 0; nLodLevel < 1; nLodLevel++)
@@ -584,31 +640,206 @@ void ConvertXDrawableSectionToDFF(CResource *XDRFile, RSC_DRAWABLE* DrawableHead
 				Shader.SwapData();
 				aShaderParams = new RSC_SHADERPARAM[Shader.paramsCount];
 				XDRFile->ReadAtPointer(Shader.shaderParams, aShaderParams, 8 * Shader.paramsCount);
-				for (int param = 0; param < Shader.paramsCount; param++)
-				{
+
+				// 1. Разворачиваем параметры и ищем смещение конца блока float4
+				unsigned int maxFloatOffset = 0;
+				for (int param = 0; param < Shader.paramsCount; param++) {
 					aShaderParams[param].SwapData();
-
-					if (param == 0 && (aShaderParams[param].type == 0 || aShaderParams[param].type == 131072))
-					{
-						bHasMat = true;
-						Texture.SaveVtable();
-						if (aShaderParams[param].param.dataType && aShaderParams[param].param.offset)
-						{
-							// Read Texture
-							XDRFile->ReadAtPointer(aShaderParams[param].param, &Texture, sizeof(RSC_TEXTURE_V));
-							Texture.SwapData();
-
-							Texture.ResetVtable();
-							clump.frames[i].atomics[0].materials.push_back(XDrawableToDrawableGetMaterial(XDRFile, &Texture, Shader.nameHash));
-						}
-						else
-							clump.frames[i].atomics[0].materials.push_back(XDrawableToDrawableGetMaterial(NULL, NULL, Shader.nameHash));
+					unsigned char pKind = (aShaderParams[param].type >> 24) & 0xFF;
+					if (pKind >= 1 && aShaderParams[param].param.offset > maxFloatOffset) {
+						maxFloatOffset = aShaderParams[param].param.offset;
 					}
 				}
+
+				// 2. Читаем массив хэшей имён параметров
+				std::vector<unsigned int> aParamHashes(Shader.paramsCount, 0);
+				if (maxFloatOffset > 0 && Shader.paramsCount > 0) {
+					RSC_POINTER hashesPtr = Shader.shaderParams;
+					hashesPtr.offset = maxFloatOffset + 0x10;
+					XDRFile->ReadAtPointer(hashesPtr, aParamHashes.data(), 4 * Shader.paramsCount);
+					for (int p = 0; p < Shader.paramsCount; p++) {
+						SwapEndian(aParamHashes[p]);
+					}
+				}
+
+				CMaterial newMat = XDrawableToDrawableGetMaterial(NULL, NULL, Shader.nameHash);
+				std::string emptyStr = "";
+				newMat.Set((char*)emptyStr.c_str(), CColor(255, 255, 255, 255), Shader.nameHash, 0, true, Shader.spsNameHash, Shader._f6);
+				strcpy_s(newMat.shaderName, sizeof(newMat.shaderName), GetShaderName(Shader.nameHash));
+
+				int maxLayersToFind = (newMat.decalType == GTAV_MAT_TERRAIN_4LYR) ? 4 : 1;
+				std::vector<std::string> foundDiffuseTextures;
+				std::vector<std::string> foundNormalTextures;
+
+				const unsigned int hSpecularFresnel = GetHashKey("SpecularFresnel", 0);
+				const unsigned int hSpecularFalloffMult = GetHashKey("SpecularFalloffMult", 0);
+				const unsigned int hSpecularIntensityMult = GetHashKey("SpecularIntensityMult", 0);
+				const unsigned int hWetnessMultiplier = GetHashKey("WetnessMultiplier", 0);
+				const unsigned int hBumpiness = GetHashKey("Bumpiness", 0);
+				const unsigned int hDirtDecalMask = GetHashKey("dirtDecalMask", 0);
+				const unsigned int hSpecMapIntMask = GetHashKey("specMapIntMask", 0);
+				const unsigned int hHardAlphaBlend = GetHashKey("HardAlphaBlend", 0);
+				printf("  [Mat %d] %s\n", mat, ResolveShaderName(Shader.nameHash, Shader.spsNameHash));
+
+
+				for (int param = 0; param < Shader.paramsCount; param++)
+				{
+					unsigned char pKind = (aShaderParams[param].type >> 24) & 0xFF;
+					unsigned int pHash = aParamHashes[param];
+
+					if (pKind == 0 && aShaderParams[param].param.dataType && aShaderParams[param].param.offset)
+					{
+						Texture.SaveVtable();
+						XDRFile->ReadAtPointer(aShaderParams[param].param, &Texture, sizeof(RSC_TEXTURE_V));
+						Texture.SwapData();
+						Texture.ResetVtable();
+
+						char texNameBuf[200] = { 0 };
+						XDRFile->ReadStringAtPointer(Texture.GetName(), texNameBuf, 200);
+
+						char lowerBuf[200] = { 0 };
+						strcpy_s(lowerBuf, texNameBuf);
+						_strlwr_s(lowerBuf);
+						size_t len = strlen(lowerBuf);
+
+						if (len > 0)
+						{
+							// 1. Проверяем, не является ли текстура палитрой (_pal / TintPaletteSampler)
+							if (pHash == GetHashKey("TintPaletteSampler", 0) || strstr(lowerBuf, "_pal") != nullptr)
+							{
+								newMat.SetPaletteTexture(texNameBuf);
+								printf("  [Palette] tex: %s\n", texNameBuf);
+								continue;
+							}
+							if (pHash == GetHashKey("DetailSampler", 0))
+							{
+								newMat.SetExtraTexture(0, texNameBuf);
+								newMat.chunkData.hdr.flags |= GTAV_FLAG_HAS_DETAIL;
+								printf("  [Detail] tex: %s\n", texNameBuf);
+								continue;
+							}
+							if (pHash == GetHashKey("LookupSampler", 0))
+							{
+								newMat.SetLookupTexture(texNameBuf);
+								printf("  [Lookup CellMask] tex: %s\n", texNameBuf);
+								continue;
+							}
+
+
+							bool isNormal = (len > 2 && strcmp(lowerBuf + len - 2, "_n") == 0) ||
+								(len > 3 && strcmp(lowerBuf + len - 3, "_nm") == 0) ||
+								(len > 4 && strcmp(lowerBuf + len - 4, "_nrm") == 0) ||
+								strstr(lowerBuf, "bump") != nullptr ||
+								strstr(lowerBuf, "normal") != nullptr;
+							bool isSpec = (len > 2 && strcmp(lowerBuf + len - 2, "_s") == 0);
+							bool isHeight = (len > 2 && strcmp(lowerBuf + len - 2, "_h") == 0) || strstr(lowerBuf, "height");
+
+							if (!isSpec && !isHeight)
+							{
+								if (isNormal)
+								{
+									foundNormalTextures.push_back(texNameBuf);
+									if (newMat.decalType == GTAV_MAT_TERRAIN_4LYR) {
+										printf("  [Terrain Normal %zu] tex: %s\n", foundNormalTextures.size() - 1, texNameBuf);
+									}
+									else if (foundNormalTextures.size() == 1) {
+										printf("  [Normal] tex: %s\n", texNameBuf);
+									}
+								}
+								else
+								{
+									foundDiffuseTextures.push_back(texNameBuf);
+									if (newMat.decalType == GTAV_MAT_TERRAIN_4LYR) {
+										printf("  [Terrain Layer %zu] tex: %s\n", foundDiffuseTextures.size() - 1, texNameBuf);
+									}
+									else if (foundDiffuseTextures.size() == 1) {
+										printf("  [Diffuse] tex: %s\n", texNameBuf);
+									}
+								}
+							}
+							else if (isSpec)
+							{
+								newMat.SetSpecularTexture(texNameBuf);
+								printf("  [Specular] tex: %s\n", texNameBuf);
+							}
+						}
+					}
+					else if (pKind >= 1 && aShaderParams[param].param.dataType && aShaderParams[param].param.offset)
+					{
+						float val[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+						XDRFile->ReadAtPointer(aShaderParams[param].param, val, sizeof(float) * 4);
+						for (int k = 0; k < 4; k++) {
+							unsigned int tmp = *(unsigned int*)&val[k];
+							tmp = _byteswap_ulong(tmp);
+							val[k] = *(float*)&tmp;
+						}
+
+						if (pHash == GetHashKey("Bumpiness", 0)) {
+							newMat.chunkData.hdr.params.bumpiness = val[0];
+						}
+						else if (pHash == GetHashKey("SpecularIntensityMult", 0)) {
+							newMat.chunkData.hdr.params.specIntensity = val[0];
+						}
+						else if (pHash == GetHashKey("SpecularFalloffMult", 0)) {
+							newMat.chunkData.hdr.params.specFalloff = val[0];
+						}
+						else if (pHash == GetHashKey("SpecularFresnel", 0)) {
+							newMat.chunkData.hdr.params.specFresnel = val[0];
+						}
+						else if (pHash == GetHashKey("HardAlphaBlend", 0)) {
+							newMat.chunkData.hdr.params.hardAlphaBlend = val[0];
+						}
+						else if (pHash == GetHashKey("TintPaletteSelector", 0)) {
+							newMat.chunkData.hdr.params.tintSelector = val[0];
+						}
+						else if (pHash == GetHashKey("dirtDecalMask", 0)) {
+							newMat.chunkData.hdr.params.dirtMask[0] = val[0];
+							newMat.chunkData.hdr.params.dirtMask[1] = val[1];
+							newMat.chunkData.hdr.params.dirtMask[2] = val[2];
+						}
+						else if (pHash == GetHashKey("specMapIntMask", 0)) {
+							newMat.chunkData.hdr.params.specMask[0] = val[0];
+							newMat.chunkData.hdr.params.specMask[1] = val[1];
+							newMat.chunkData.hdr.params.specMask[2] = val[2];
+						}
+						else if (pHash == GetHashKey("DetailSettings", 0)) {
+							newMat.chunkData.hdr.flags |= GTAV_FLAG_HAS_DETAIL;
+							newMat.chunkData.hdr.params.dirtMask[0] = val[0]; // detailIntensity
+							newMat.chunkData.hdr.params.dirtMask[1] = val[2]; // detailTileU
+							newMat.chunkData.hdr.params.dirtMask[2] = val[3]; // detailTileV
+							newMat.chunkData.hdr.params.hardAlphaBlend = val[1]; // detailBump
+						}
+					}
+				}
+
+				bHasMat = true;
+				if (!foundDiffuseTextures.empty())
+				{
+					std::vector<char> primaryName(200, 0);
+					strcpy_s(primaryName.data(), 200, foundDiffuseTextures.at(0).c_str());
+					newMat.Set(primaryName.data(), CColor(255, 255, 255, 255), Shader.nameHash, 0, false, Shader.spsNameHash, Shader._f6);
+					strcpy_s(newMat.shaderName, sizeof(newMat.shaderName), GetShaderName(Shader.nameHash));
+
+					if (newMat.decalType == GTAV_MAT_TERRAIN_4LYR) {
+						for (size_t layer = 1; layer < foundDiffuseTextures.size() && layer <= 3; layer++) {
+							newMat.SetExtraTexture((int)(layer - 1), foundDiffuseTextures.at(layer).c_str());
+						}
+					}
+				}
+				if (!foundNormalTextures.empty()) {
+					newMat.SetNormalTexture(foundNormalTextures.at(0).c_str());
+					if (newMat.decalType == GTAV_MAT_TERRAIN_4LYR) {
+						for (size_t layer = 1; layer < foundNormalTextures.size() && layer <= 3; layer++) {
+							newMat.SetExtraNormalTexture((int)(layer - 1), foundNormalTextures.at(layer).c_str());
+						}
+					}
+				}
+				clump.frames[i].atomics.at(0).materials.push_back(newMat);
 				DEL_ARRAY(aShaderParams);
 			}
 
-			if (!bHasMat || clump.frames[i].atomics[0].materials.size() <= 0 || clump.frames[i].atomics[0].materials.size()<clump.frames[i].atomics[0].meshHeader.numMeshes)
+
+			if (!bHasMat || clump.frames[i].atomics[0].materials.size() <= 0 || clump.frames[i].atomics[0].materials.size() < clump.frames[i].atomics[0].meshHeader.numMeshes)
 				clump.frames[i].atomics[0].materials.push_back(XDrawableToDrawableGetMaterial(NULL, NULL, -1));
 
 			clump.frames[i].atomics[0].BuildMeshes(0);
@@ -618,10 +849,47 @@ void ConvertXDrawableSectionToDFF(CResource *XDRFile, RSC_DRAWABLE* DrawableHead
 			DEL_ARRAY(aShadersPtrs);
 		}
 		//XDrawableConvertInternalTexDict(XDRFile, &ShaderGroup, name);
+		if (!clump.frames.empty() && !clump.frames[0].atomics.empty() &&
+			clump.frames[0].atomics[0].totalNumVertex > 0 && clump.frames[0].atomics[0].positions) {
+			Vector3 realMin(1e9f, 1e9f, 1e9f);
+			Vector3 realMax(-1e9f, -1e9f, -1e9f);
+			for (UINT v = 0; v < clump.frames[0].atomics[0].totalNumVertex; v++) {
+				Vector3 p = clump.frames[0].atomics[0].positions[v];
+				if (p.x < realMin.x) realMin.x = p.x;
+				if (p.y < realMin.y) realMin.y = p.y;
+				if (p.z < realMin.z) realMin.z = p.z;
+				if (p.x > realMax.x) realMax.x = p.x;
+				if (p.y > realMax.y) realMax.y = p.y;
+				if (p.z > realMax.z) realMax.z = p.z;
+			}
+			Vector3 realCenter(
+				(realMin.x + realMax.x) * 0.5f,
+				(realMin.y + realMax.y) * 0.5f,
+				(realMin.z + realMax.z) * 0.5f
+			);
+			float maxDistSq = 0.0f;
+			for (UINT v = 0; v < clump.frames[0].atomics[0].totalNumVertex; v++) {
+				Vector3 p = clump.frames[0].atomics[0].positions[v];
+				float dx = p.x - realCenter.x;
+				float dy = p.y - realCenter.y;
+				float dz = p.z - realCenter.z;
+				float dSq = dx * dx + dy * dy + dz * dz;
+				if (dSq > maxDistSq) maxDistSq = dSq;
+			}
+			float realRadius = sqrtf(maxDistSq) + 1.0f;
+
+			DrawableHeader->aabbMin.x = realMin.x; DrawableHeader->aabbMin.y = realMin.y; DrawableHeader->aabbMin.z = realMin.z;
+			DrawableHeader->aabbMax.x = realMax.x; DrawableHeader->aabbMax.y = realMax.y; DrawableHeader->aabbMax.z = realMax.z;
+			DrawableHeader->center.x = realCenter.x; DrawableHeader->center.y = realCenter.y; DrawableHeader->center.z = realCenter.z;
+			DrawableHeader->center.w = realRadius;
+
+			clump.frames[0].atomics[0].bsphere.center = realCenter;
+			clump.frames[0].atomics[0].bsphere.radius = realRadius;
+		}
 		GenerateConvertCollision(colName, nameHash, &clump, DrawableHeader, bEmpty);
-		strcat(name, (nLodLevel<4) ? ((nLodLevel<3) ? ((nLodLevel<2) ? "" : "+med") : "+low") : "+vlow");
+		strcat(name, (nLodLevel < 4) ? ((nLodLevel < 3) ? ((nLodLevel < 2) ? "" : "+med") : "+low") : "+vlow");
 		strcat(name, ".dff");
-		RwStream *dff = gtaRwStreamOpen(rwSTREAMFILENAME, rwSTREAMWRITE, name);
+		RwStream* dff = gtaRwStreamOpen(rwSTREAMFILENAME, rwSTREAMWRITE, name);
 		clump.Write(dff);
 		gtaRwStreamClose(dff, NULL);
 		for (int i = 0; i < ModelsCollection.count; i++)
@@ -637,7 +905,7 @@ void ConvertXDrawableSectionToDFF(CResource *XDRFile, RSC_DRAWABLE* DrawableHead
 		DEL_ARRAY(aModels);
 	}
 }
-void XDrawableConvertToDFF(char *fileName)
+void XDrawableConvertToDFF(char* fileName)
 {
 	char nameHash[1024];
 	char name[1024];
@@ -652,17 +920,17 @@ void XDrawableConvertToDFF(char *fileName)
 	sprintf(nameHash, "%X", hash);
 	//sprintf(nameHash, "%s", modelName);
 	strcat(name, nameHash);
-	printf("%s\n",modelName);
+	printf("%s\n", modelName);
 	unsigned int len = strlen(name);
 	CResource XDRFile(fileName);
 	RSC_DRAWABLE DrawableHeader;
 	DrawableHeader = XDrawableReadHeader(&XDRFile);
 	XDrawableDebugHeader(&DrawableHeader);
-	ConvertXDrawableSectionToDFF(&XDRFile, &DrawableHeader, nameHash, name, modelName, colName, fileName,false);
+	ConvertXDrawableSectionToDFF(&XDRFile, &DrawableHeader, nameHash, name, modelName, colName, fileName, false);
 }
 
 
-void XDrawableDictionaryConvertToDFF(char *fileName)
+void XDrawableDictionaryConvertToDFF(char* fileName)
 {
 	char nameHash[1024];
 	char name[1024];
@@ -701,7 +969,7 @@ void XDrawableDictionaryConvertToDFF(char *fileName)
 		RSC_DRAWABLE DrawableHeader;
 		DrawableHeader = XDrawableReadHeaderAtPtr(&XDDFile, drawablePtrs[i]);
 		XDrawableDebugHeader(&DrawableHeader);
-		ConvertXDrawableSectionToDFF(&XDDFile, &DrawableHeader, nameHash, name, nameHash, colName, fileName,true);
+		ConvertXDrawableSectionToDFF(&XDDFile, &DrawableHeader, nameHash, name, nameHash, colName, fileName, true);
 	}
 	DEL_ARRAY(drawablePtrs);
 	DEL_ARRAY(hashes);
