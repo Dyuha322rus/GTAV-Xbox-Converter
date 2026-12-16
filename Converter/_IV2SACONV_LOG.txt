@@ -1,6 +1,13 @@
 Building option: game GTASA
-E:\convert\GTAV-Xbox-Converter\Converter\sc1_01_build1+xdr
-E:\convert\GTAV-Xbox-Converter\Converter\sc1_01_det_02+xdr
-E:\convert\GTAV-Xbox-Converter\Converter\sc1_01_grnd01+xdr
-E:\convert\GTAV-Xbox-Converter\Converter\sc1_01_grnd02+xdr
-E:\convert\GTAV-Xbox-Converter\Converter\sc1_01_leanprk_build2+xdr
+[XFT] prop_dumpster_02b -> FC8394AC
+  [Mat 0] spec_tnt.sps
+  [Diffuse] tex: prop_dumpster_02_tintb
+  [Mat 1] default.sps
+  [Diffuse] tex: prop_skip_inner_a
+  [Mat 2] decal.sps
+  [Diffuse] tex: prop_dumpster_decal01prop_dumpster_decal01_a
+  [Mat 3] default_tnt.sps
+  [Diffuse] tex: prop_dumpster_02_tintb
+  [COL3] Extracted 68 verts, 104 tris for FC8394AC
+
+Conversion finished.

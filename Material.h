@@ -18,7 +18,8 @@ enum eGtaVMaterialType : uint32_t {
 	GTAV_MAT_CUTOUT = 4,
 	GTAV_MAT_NORMAL_SPEC = 5,
 	GTAV_MAT_NORMAL_DECAL = 6,
-	GTAV_MAT_CABLE = 7
+	GTAV_MAT_CABLE = 7,
+	GTAV_MAT_TREES = 8
 };
 
 enum eGtaVMaterialFlags : uint32_t {
@@ -80,15 +81,17 @@ public:
 	} _StreamData;
 	unsigned int nameLength;
 
-	void Set(char* name)
+	void Set(const char* name)
 	{
-		if (strlen(name) > 31) {
-			char nameHash[30];
-			sprintf(nameHash, "%X", GetHashKey(name, 0));
-			strcpy(name, nameHash);
+		char buf[512] = { 0 };
+		if (name && *name) {
+			strcpy_s(buf, sizeof(buf), name);
+			if (strlen(buf) > 31) {
+				sprintf_s(buf, sizeof(buf), "%X", GetHashKey(buf, 0));
+			}
 		}
-		strncpy(_StreamData.nameAligned, name, 30);
-		_StreamData.nameAligned[30] = '\0';
+		strncpy_s(_StreamData.nameAligned, sizeof(_StreamData.nameAligned), buf, 31);
+		_StreamData.nameAligned[31] = '\0';
 		nameLength = GetAlignedSize(_StreamData.nameAligned);
 		_StreamData.filtering = rwFILTERLINEARMIPLINEAR;
 		_StreamData.uAddressing = rwTEXTUREADDRESSCLAMP;
@@ -264,6 +267,17 @@ public:
 			{
 				decalType = GTAV_MAT_TERRAIN_4LYR;
 			}
+			else if (spsHash == GetHashKey("trees.sps", 0) ||
+				spsHash == GetHashKey("trees_tnt.sps", 0) ||
+				spsHash == GetHashKey("trees_normal.sps", 0) ||
+				spsHash == GetHashKey("trees_normal_tnt.sps", 0) ||
+				spsHash == GetHashKey("trees_normal_spec.sps", 0) ||
+				spsHash == GetHashKey("trees_normal_spec_tnt.sps", 0) ||
+				spsHash == GetHashKey("trees_normal_diffspec.sps", 0) ||
+				spsHash == GetHashKey("trees_normal_diffspec_tnt.sps", 0))
+			{
+				decalType = GTAV_MAT_TREES;
+			}
 		}
 
 		if (hash == GetHashKey("normal_decal", 0) ||
@@ -306,8 +320,7 @@ public:
 		else if (hash == GetHashKey("cutout", 0) ||
 			hash == GetHashKey("normal_cutout", 0) ||
 			hash == GetHashKey("cutout_tnt", 0) ||
-			hash == GetHashKey("normal_cutout_tnt", 0) ||
-			hash == GetHashKey("trees_normal_diffspec_tnt", 0))
+			hash == GetHashKey("normal_cutout_tnt", 0))
 		{
 			decalType = GTAV_MAT_CUTOUT;
 		}
@@ -329,9 +342,19 @@ public:
 		{
 			decalType = GTAV_MAT_CABLE;
 		}
+		else if (hash == GetHashKey("trees", 0) ||
+			hash == GetHashKey("trees_tnt", 0) ||
+			hash == GetHashKey("trees_normal", 0) ||
+			hash == GetHashKey("trees_normal_tnt", 0) ||
+			hash == GetHashKey("trees_normal_spec", 0) ||
+			hash == GetHashKey("trees_normal_spec_tnt", 0) ||
+			hash == GetHashKey("trees_normal_diffspec", 0) ||
+			hash == GetHashKey("trees_normal_diffspec_tnt", 0))
+		{
+			decalType = GTAV_MAT_TREES;
+		}
 		if (hash == GetHashKey("normal_decal", 0) ||
 			hash == GetHashKey("normal_spec_decal", 0) ||
-			hash == GetHashKey("normal_spec_decal_tnt", 0) ||
 			hash == GetHashKey("normal_spec_decal_tnt", 0))
 		{
 			decalType = GTAV_MAT_NORMAL_DECAL;
@@ -350,6 +373,7 @@ public:
 			hash == GetHashKey("cable_tnt", 0) ||
 			hash == GetHashKey("trees_tnt", 0) ||
 			hash == GetHashKey("trees_lod_tnt", 0) ||
+			hash == GetHashKey("trees_normal_spec_tnt", 0) ||
 			hash == GetHashKey("trees_normal_diffspec_tnt", 0) ||
 			hash == GetHashKey("normal_spec_decal_tnt", 0) ||
 			hash == GetHashKey("terrain_cb_w_4lyr_tnt", 0) ||

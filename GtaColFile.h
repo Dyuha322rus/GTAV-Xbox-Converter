@@ -454,84 +454,99 @@ public:
 	void Write(char* filepath)
 	{
 		FILE* f = fopen(filepath, "wb");
+		if (!f) return;
+
 		fwrite("COL3", 4, 1, f);
-		unsigned int size = 112;
-		if (this->col3.vertices && numVertices > 0)
-		{
-			size += numVertices * 6;
-			if ((numVertices * 6) % 4)
-				size += 2;
-		}
-		if (this->col3.faces && this->col3.numFaces > 0)
-			size += this->col3.numFaces * 8;
-		if (this->col3.hasFaceGroups)
-			size += 4 + this->col3.numFaceGroups * 28;
-		if (this->col3.numSpheres > 0 && this->col3.spheres)
-			size += this->col3.numSpheres * 20;
-		if (this->col3.numBoxes > 0 && this->col3.boxes)
-			size += this->col3.numBoxes * 28;
-		fwrite(&size, 4, 1, f);
-		fwrite(this->modelName, 76, 1, f);
-		unsigned int offset = 116;
+		unsigned int size = 0;
+		fwrite(&size, 4, 1, f); // заполним в конце точным размером
+
+		// Заголовок COL3 (76 байт: modelName[22] + modelId(2) + min(12) + max(12) + center(12) + radius(4) = 64 байта + 12 байт резерва)
+		char nameBuf[22] = { 0 };
+		strncpy(nameBuf, this->modelName, 21);
+		fwrite(nameBuf, 22, 1, f);
+		fwrite(&this->modelId, 2, 1, f);
+		fwrite(&this->col3.min, 12, 1, f);
+		fwrite(&this->col3.max, 12, 1, f);
+		fwrite(&this->col3.center, 12, 1, f);
+		fwrite(&this->col3.radius, 4, 1, f);
+
+		// Таблица счётчиков и смещений COL3 (40 байт: offset +0x48 .. +0x6F, total header = 120 байт)
+		unsigned short nSpheres = (unsigned short)this->col3.numSpheres;
+		unsigned short nBoxes = (unsigned short)this->col3.numBoxes;
+		unsigned short nFaces = (unsigned short)this->col3.numFaces;
+		unsigned char nLines = 0;
+		unsigned char padByte = 0;
+		unsigned int flags = (nFaces > 0 || nBoxes > 0 || nSpheres > 0) ? 2 : 0;
+		if (this->col3.hasFaceGroups && this->col3.numFaceGroups > 0) flags |= 8;
+
+		fwrite(&nSpheres, 2, 1, f);
+		fwrite(&nBoxes, 2, 1, f);
+		fwrite(&nFaces, 2, 1, f);
+		fwrite(&nLines, 1, 1, f);
+		fwrite(&padByte, 1, 1, f);
+		fwrite(&flags, 4, 1, f);
+
+		unsigned int offset = 116; // смещения в COL2/COL3 считаются от байта +4 (после FOURCC)
 		unsigned int zero = 0;
-		if (this->col3.numSpheres > 0 && this->col3.spheres)
-		{
-			fwrite(&offset, 4, 1, f);
-			offset += this->col3.numSpheres * 20;
-		}
-		else
-			fwrite(&zero, 4, 1, f);
-		if (this->col3.numBoxes > 0 && this->col3.boxes)
-		{
-			fwrite(&offset, 4, 1, f);
-			offset += this->col3.numBoxes * 28;
-		}
-		else
-			fwrite(&zero, 4, 1, f);
+
+		// offsetSpheres
+		if (nSpheres > 0 && this->col3.spheres) { fwrite(&offset, 4, 1, f); offset += nSpheres * 20; }
+		else fwrite(&zero, 4, 1, f);
+
+		// offsetBoxes
+		if (nBoxes > 0 && this->col3.boxes) { fwrite(&offset, 4, 1, f); offset += nBoxes * 28; }
+		else fwrite(&zero, 4, 1, f);
+
+		// offsetLines
 		fwrite(&zero, 4, 1, f);
-		if (this->col3.vertices && numVertices > 0)
-		{
+
+		// offsetVertices
+		unsigned int vertsBytes = this->numVertices * 6;
+		unsigned int vertsPad = (vertsBytes % 4) ? 2 : 0;
+		if (this->numVertices > 0 && this->col3.vertices) {
 			fwrite(&offset, 4, 1, f);
-			offset += numVertices * 6;
-			if ((numVertices * 6) % 4)
-				offset += 2;
+			offset += vertsBytes + vertsPad;
 		}
-		else
-			fwrite(&zero, 4, 1, f);
-		if (this->col3.hasFaceGroups)
+		else fwrite(&zero, 4, 1, f);
+
+		// FaceGroups идут перед Faces в файле, но offsetFaces указывает на сами Faces
+		if ((flags & 8) && this->col3.numFaceGroups > 0) {
 			offset += 4 + this->col3.numFaceGroups * 28;
-		if (this->col3.faces && this->col3.numFaces > 0)
-		{
+		}
+
+		// offsetFaces
+		if (nFaces > 0 && this->col3.faces) {
 			fwrite(&offset, 4, 1, f);
-			offset += this->col3.numFaces * 8;
+			offset += nFaces * 8;
 		}
-		else
-			fwrite(&zero, 4, 1, f);
+		else fwrite(&zero, 4, 1, f);
+
+		// offsetTrianglePlanes, numShadowFaces, offsetShadowVertices, offsetShadowFaces (16 байт нулей для COL3)
 		fwrite(&zero, 4, 1, f);
 		fwrite(&zero, 4, 1, f);
 		fwrite(&zero, 4, 1, f);
 		fwrite(&zero, 4, 1, f);
-		if (this->col3.numSpheres > 0 && this->col3.spheres)
-			fwrite(this->col3.spheres, this->col3.numSpheres * 20, 1, f);
-		if (this->col3.numBoxes > 0 && this->col3.boxes)
-			fwrite(this->col3.boxes, this->col3.numBoxes * 28, 1, f);
-		if (this->col3.vertices && numVertices > 0)
-		{
-			fwrite(this->col3.vertices, numVertices * 6, 1, f);
-			if ((numVertices * 6) % 4)
-			{
-				unsigned short zero = 0;
-				fwrite(&zero, 2, 1, f);
-			}
+
+		// Данные секций
+		if (nSpheres > 0 && this->col3.spheres)
+			fwrite(this->col3.spheres, nSpheres * 20, 1, f);
+		if (nBoxes > 0 && this->col3.boxes)
+			fwrite(this->col3.boxes, nBoxes * 28, 1, f);
+		if (this->numVertices > 0 && this->col3.vertices) {
+			fwrite(this->col3.vertices, vertsBytes, 1, f);
+			if (vertsPad) { unsigned short z16 = 0; fwrite(&z16, 2, 1, f); }
 		}
-		if (this->col3.hasFaceGroups)
-		{
-			if (this->col3.numFaceGroups > 0 && this->col3.faceGroups)
-				fwrite(this->col3.faceGroups, this->col3.numFaceGroups * 28, 1, f);
+		if ((flags & 8) && this->col3.numFaceGroups > 0 && this->col3.faceGroups) {
+			fwrite(this->col3.faceGroups, this->col3.numFaceGroups * 28, 1, f);
 			fwrite(&this->col3.numFaceGroups, 4, 1, f);
 		}
-		if (this->col3.faces && this->col3.numFaces > 0)
-			fwrite(this->col3.faces, this->col3.numFaces * 8, 1, f);
+		if (nFaces > 0 && this->col3.faces)
+			fwrite(this->col3.faces, nFaces * 8, 1, f);
+
+		long endPos = ftell(f);
+		size = (unsigned int)(endPos - 8);
+		fseek(f, 4, SEEK_SET);
+		fwrite(&size, 4, 1, f);
 		fclose(f);
 	}
 };

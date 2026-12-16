@@ -218,6 +218,11 @@ struct RSC_DRAWABLE
 	unsigned int _unk4;
 	RSC_POINTER _unk5;
 	RSC_POINTER title;
+	RSC_POINTER _pad80[4];
+	RSC_POINTER pBounds;
+	RSC_POINTER pLights;
+	RSC_POINTER _extra1;
+	RSC_POINTER _extra2;
 
 	void SwapData()
 	{
@@ -230,7 +235,13 @@ struct RSC_DRAWABLE
 		SwapEndian(pModelCollection[1]);
 		SwapEndian(pModelCollection[2]);
 		SwapEndian(pModelCollection[3]);
+		SwapEndian(_unk5);
+		SwapEndian(title);
+		for (int k = 0; k < 4; k++) SwapEndian(_pad80[k]);
+		SwapEndian(pBounds);
+		SwapEndian(pLights);
 	}
+
 };
 
 struct RSC_DRAWABLEDICTIONARY
@@ -371,7 +382,9 @@ struct RSC_FRAGTYPE
 
 	void SwapData()
 	{
+		SwapEndian(unkPtr);
 		SwapEndian(drawable);
+		for (int k = 0; k < 5; k++) SwapEndian(ptrs[k]);
 		SwapEndian(name);
 		SwapEndian(fragData);
 	}

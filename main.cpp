@@ -350,8 +350,6 @@ int main()
 	gDeleteIVfilesAfterConverting = (bool)GetPrivateProfileInt("GENRL", "gDeleteIVfilesAfterConverting", 0, ".\\_GENERAL_SETTINGS.INI");
 
 
-	if (gbConvertTextures)
-		SearchFiles("*.txd", (LPSEARCHFUNC)DeleteCB);
 	if (gbConvertModels){
 		SearchFiles("*.dff", (LPSEARCHFUNC)DeleteCB);
 		SearchFiles("*.col", (LPSEARCHFUNC)DeleteCB);
@@ -366,12 +364,11 @@ int main()
 	SearchFiles("*.xtd", (LPSEARCHFUNC)AddToHashNames);
 	SearchFiles("*.xmap", (LPSEARCHFUNC)AddToHashNames);
 	SearchFiles("*.xtyp", (LPSEARCHFUNC)AddToHashNames);
-	if (gbConvertModels){
+	if (gbConvertModels) {
 		SearchFiles("*.xdr", (LPSEARCHFUNC)XDrawableConvertToDFF);
 		SearchFiles("*.xdd", (LPSEARCHFUNC)XDrawableDictionaryConvertToDFF);
+		SearchFiles("*.xft", (LPSEARCHFUNC)XFragTypeConvertToDFF);
 	}
-	if (gbConvertTextures)
-		SearchFiles("*.xtd", (LPSEARCHFUNC)ConvertToTxd);
 	if (gbConvertPlacements){
 		if (gbConvertXTYPs){
 			printf("\nScanning XTYP...");
@@ -1228,65 +1225,5 @@ DWORD Xbox360ConvertTextureAdress(int x, int y, int w, int TexelPitch){
 
 void ConvertToTxd(char *fileName)
 {
-	char name[128];
-	char nametmp[128];
-	char nametmphi[128];
-	bool isIntenal = false;
-	char txdName[100];
-	_splitpath(fileName, NULL, NULL, txdName, NULL);
-	strcpy(name, fileName);
-	if (strrchr(name, '\\')) strrchr(name, '\\')[1] = '\0';
-	strcat(name, txdName);
-	if (!strcmp(&txdName[strlen(txdName) - 5], "+hidr")){
-		isIntenal = true;
-	}
-	else if (!strcmp(&txdName[strlen(txdName) - 4], "+xdr"))
-	{
-		isIntenal = true;
-	}
-	else if (!strcmp(&txdName[strlen(txdName) - 3], "+hi"))
-	{
-		isIntenal = true;
-	}
-	strcpy(nametmp, name);
-	
-	strcpy(nametmphi, name);
-	strcat(nametmphi, "+hi\\*.dds");
-	LOG("%s\n", nametmphi);
-	strcat(nametmp, "\\*.dds");
-	g_TmpImages.clear();
-
-	SearchFiles(nametmphi, (LPSEARCHFUNC)ConvertToImage);
-	SearchFiles(nametmp, (LPSEARCHFUNC)ConvertToImage);
-	
-	if (strrchr(name, '\\')) strrchr(name, '\\')[1] = '\0';
-	int alignementSize = strlen(txdName);
-	if (!strcmp(&txdName[strlen(txdName) - 5], "+hidr")){
-		txdName[strlen(txdName) - 5] = '\0';
-	}
-	else if (!strcmp(&txdName[strlen(txdName) - 4], "+xdr"))
-	{
-		txdName[strlen(txdName) - 4] = '\0';
-	}
-	else if (!strcmp(&txdName[strlen(txdName) - 3], "+hi"))
-	{
-		txdName[strlen(txdName) - 3] = '\0';
-	}
-	unsigned int hash = GetHashKey(txdName, 0);
-	LOG("\n%s=%X\n", txdName, hash);
-	sprintf(txdName, "%X", hash);
-	strcat(name, txdName);
-	if (isIntenal) strcat(name, ".internal");
-	strcat(name, ".txd");
-	CTexDictionary txd;
-	for (UINT i = 0; i < g_TmpImages.size(); i++){
-		if (txd.FindTexture(g_TmpImages[i].name))
-		{
-			LOG("   texture %s is already present in txd %s", g_TmpImages[i].name, name);
-			delete[] g_TmpImages[i].pixels;
-		}
-		else
-			txd.images.push_back(g_TmpImages[i]);
-	}
-	txd.Build(name);
+	return;
 }

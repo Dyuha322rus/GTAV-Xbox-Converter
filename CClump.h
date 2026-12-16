@@ -226,6 +226,7 @@ public:
 	Vector3* normals;
 	Vector2* texCoords[8];
 	DWORD* colors;
+	DWORD* nightColors;
 
 	CMeshHeader meshHeader;
 	std::vector<CMesh> meshes;
@@ -249,6 +250,8 @@ public:
 		Vector4 dummyVec(0.0f, 0.0f, 0.0f, 0.0f);
 		unsigned char maxNumTexCoords = 0;
 		CMesh mesh;
+
+		std::vector<std::vector<unsigned int>> matIndices(materials.size() > 0 ? materials.size() : 16);
 
 		for (size_t i = 0; i < geometries.size(); i++)
 		{
@@ -277,15 +280,29 @@ public:
 				maxNumTexCoords = 1;
 			if (maxNumTexCoords > numTexCoords)
 				numTexCoords = maxNumTexCoords;
-			meshes.push_back(mesh);
-			meshes[i].indices = new unsigned int[geometries[i].indexCount];
+
+			unsigned int matId = geometries[i].shaderId;
+			if (matId >= matIndices.size())
+				matIndices.resize(matId + 1);
+
 			for (UINT j = 0; j < geometries[i].indexCount; j++)
-				meshes[i].indices[j] = geometries[i].indexBuffer[j] + indexCount;
+				matIndices[matId].push_back(geometries[i].indexBuffer[j] + indexCount);
+
 			indexCount += geometries[i].vertexCount;
-			meshes[i].material = geometries[i].shaderId;
-			meshes[i].numIndices = geometries[i].indexCount;
 			totalNumIndex += geometries[i].indexCount;
 			totalNumVertex += geometries[i].vertexCount;
+		}
+
+		for (size_t m = 0; m < matIndices.size(); m++)
+		{
+			if (matIndices[m].empty()) continue;
+			CMesh groupedMesh;
+			groupedMesh.material = (unsigned int)m;
+			groupedMesh.numIndices = (unsigned int)matIndices[m].size();
+			groupedMesh.indexCounter = 0;
+			groupedMesh.indices = new unsigned int[groupedMesh.numIndices];
+			memcpy(groupedMesh.indices, matIndices[m].data(), groupedMesh.numIndices * sizeof(unsigned int));
+			meshes.push_back(groupedMesh);
 		}
 
 		// Гарантируем наличие 2-го UV-канала для передачи Vertex Alpha без просвечивания модели
@@ -315,8 +332,7 @@ public:
 			unsigned int matId = geometries[i].shaderId;
 			unsigned int dType = (matId < materials.size()) ? materials[matId].decalType : 0;
 			unsigned int mFlags = (matId < materials.size()) ? materials[matId].chunkData.hdr.flags : 0;
-			bool needColor1 = (geometries[i].shaderId < materials.size() && materials[geometries[i].shaderId].decalType == GTAV_MAT_TERRAIN_4LYR ||
-				materials[i].decalType == GTAV_MAT_NORMAL_DECAL);
+			bool needColor1 = (dType == GTAV_MAT_TERRAIN_4LYR || dType == GTAV_MAT_NORMAL_DECAL);
 
 			if (!geometries[i].rageDeclaration.storeNormalsDataFirst)
 			{
@@ -568,9 +584,9 @@ public:
 					UINT v = vOffset + j;
 
 					// После color.SwapData() в памяти лежит RGBA: R = &0xFF, G = >>8, B = >>16, A = >>24
-					unsigned char origR = hadOriginalColors ? (colors[v] & 0xFF) : 255;
+					unsigned char origB = hadOriginalColors ? (colors[v] & 0xFF) : 255;
 					unsigned char origG = hadOriginalColors ? ((colors[v] >> 8) & 0xFF) : 255;
-					unsigned char origB = hadOriginalColors ? ((colors[v] >> 16) & 0xFF) : 255;
+					unsigned char origR = hadOriginalColors ? ((colors[v] >> 16) & 0xFF) : 255;
 					unsigned char origAlpha = hadOriginalColors ? ((colors[v] >> 24) & 0xFF) : 255;
 
 					float intensity = normals[v].x * sunDir.x + normals[v].y * sunDir.y + normals[v].z * sunDir.z;
@@ -580,15 +596,18 @@ public:
 						unsigned char lByte = (unsigned char)(finalLight * 255.0f);
 						colors[v] = (255 << 24) | (origAlpha << 16) | (lByte << 8) | lByte;
 					}
-					else {
-						// Обычные стены, normal_spec и cutout (decalType == 0, 4, 5)
-						unsigned char tintR = hasTint ? origR : 255;
-						unsigned char tintG = hasTint ? origG : 255;
-						unsigned char tintB = hasTint ? origB : 255;
+					else if (hasTint) {
+						unsigned char outR = (unsigned char)(origR * finalLight);
+						unsigned char outG = (unsigned char)(origG * finalLight);
+						unsigned char outB = origB;
 
-						unsigned char outR = (unsigned char)(tintR * finalLight);
-						unsigned char outG = (unsigned char)(tintG * finalLight);
-						unsigned char outB = (unsigned char)(tintB * finalLight);
+						colors[v] = (255 << 24) | (outB << 16) | (outG << 8) | outR;
+					}
+					else {
+						// Обычные материалы без палитры
+						unsigned char outR = (unsigned char)(origR * finalLight);
+						unsigned char outG = (unsigned char)(origG * finalLight);
+						unsigned char outB = (unsigned char)(origB * finalLight);
 
 						colors[v] = (255 << 24) | (outB << 16) | (outG << 8) | outR;
 					}
@@ -619,125 +638,125 @@ public:
 		meshHeader.totalIndicesInMesh = totalNumIndex;
 		meshHeader.flags = 0;
 		meshHeader.numMeshes = meshes.size();
-}
-bool Write(RwStream* stream)
-{
-	signed int* matData;
-	unsigned int numMaterials;
-	unsigned int materialsSize = 0;
-	unsigned int meshesSize = 0;
-	numMaterials = materials.size();
-	for (UINT i = 0; i < numMaterials; i++)
-		materialsSize += materials[i].GetStreamSize() + 12;
-	// total size
-	if (!gtaRwStreamWriteVersionedChunkHeader(stream, rwID_GEOMETRY, GetStreamSize(), 0x36003, 0xFFFF))
-		return false;
-	// geometry base info size
-	if (!gtaRwStreamWriteVersionedChunkHeader(stream, rwID_STRUCT, 16 + hasColors * (4 * totalNumVertex) +
-		hasNormals * (12 * totalNumVertex) + hasPositions * (12 * totalNumVertex) + 24 + 8 * (totalNumIndex / 3) +
-		8 * numTexCoords * totalNumVertex, 0x36003, 0xFFFF))
-	{
-		return false;
 	}
-	_StreamData.flags = 0;
-	if (hasPositions)
-		_StreamData.flags |= rpGEOMETRYPOSITIONS;
-	if (hasNormals)
-		_StreamData.flags |= rpGEOMETRYNORMALS;
-	if (hasColors)
-		_StreamData.flags |= rpGEOMETRYPRELIT;
-	_StreamData.numTexCoords = numTexCoords;
-	if (numTexCoords == 1)
-		_StreamData.flags |= rpGEOMETRYTEXTURED;
-	else if (numTexCoords >= 2)
+	bool Write(RwStream* stream)
 	{
-		_StreamData.flags |= rpGEOMETRYTEXTURED;
-		_StreamData.flags |= rpGEOMETRYTEXTURED2;
-	}
-	_StreamData.nativeFlags = 0;
-	_StreamData.numMorphTargets = 1;
-	_StreamData.numVertices = totalNumVertex;
-	_StreamData.numFaces = totalNumIndex / 3;
-	if (!gtaRwStreamWrite(stream, &_StreamData, 16))
-		return false;
-	if (hasColors && !gtaRwStreamWrite(stream, colors, 4 * totalNumVertex))
-		return false;
-	for (int i = 0; i < numTexCoords; i++)
-	{
-		if (!gtaRwStreamWrite(stream, texCoords[i], 8 * totalNumVertex))
+		signed int* matData;
+		unsigned int numMaterials;
+		unsigned int materialsSize = 0;
+		unsigned int meshesSize = 0;
+		numMaterials = materials.size();
+		for (UINT i = 0; i < numMaterials; i++)
+			materialsSize += materials[i].GetStreamSize() + 12;
+		// total size
+		if (!gtaRwStreamWriteVersionedChunkHeader(stream, rwID_GEOMETRY, GetStreamSize(), 0x36003, 0xFFFF))
 			return false;
-	}
-	if (!gtaRwStreamWrite(stream, triangles, 8 * (totalNumIndex / 3)))
-		return false;
-	_StreamData.MorphTarget.x = bsphere.center.x;
-	_StreamData.MorphTarget.y = bsphere.center.y;
-	_StreamData.MorphTarget.z = bsphere.center.z;
-	_StreamData.MorphTarget.r = bsphere.radius;
-	_StreamData.MorphTarget.hasPositions = hasPositions;
-	_StreamData.MorphTarget.hasNormals = hasNormals;
-	if (!gtaRwStreamWrite(stream, &_StreamData.MorphTarget, 24))
-		return false;
-	if (hasPositions && !gtaRwStreamWrite(stream, positions, 12 * totalNumVertex))
-		return false;
-	if (hasNormals && !gtaRwStreamWrite(stream, normals, 12 * totalNumVertex))
-		return false;
-	// write materials
-	if (!gtaRwStreamWriteVersionedChunkHeader(stream, rwID_MATLIST, 4 * numMaterials + 16 + materialsSize, 0x36003, 0xFFFF))
-		return false;
-	if (!gtaRwStreamWriteVersionedChunkHeader(stream, rwID_STRUCT, 4 * numMaterials + 4, 0x36003, 0xFFFF))
-		return false;
-	if (!gtaRwStreamWrite(stream, &numMaterials, 4))
-		return false;
-	if (numMaterials > 0)
-	{
-		matData = new signed int[numMaterials];
-		memset(matData, 0xFF, 4 * numMaterials);
-		if (!gtaRwStreamWrite(stream, matData, 4 * numMaterials))
+		// geometry base info size
+		if (!gtaRwStreamWriteVersionedChunkHeader(stream, rwID_STRUCT, 16 + hasColors * (4 * totalNumVertex) +
+			hasNormals * (12 * totalNumVertex) + hasPositions * (12 * totalNumVertex) + 24 + 8 * (totalNumIndex / 3) +
+			8 * numTexCoords * totalNumVertex, 0x36003, 0xFFFF))
 		{
-			delete[] matData;
 			return false;
 		}
-		delete[] matData;
-		for (UINT i = 0; i < numMaterials; i++)
+		_StreamData.flags = 0;
+		if (hasPositions)
+			_StreamData.flags |= rpGEOMETRYPOSITIONS;
+		if (hasNormals)
+			_StreamData.flags |= rpGEOMETRYNORMALS;
+		if (hasColors)
+			_StreamData.flags |= rpGEOMETRYPRELIT;
+		_StreamData.numTexCoords = numTexCoords;
+		if (numTexCoords == 1)
+			_StreamData.flags |= rpGEOMETRYTEXTURED;
+		else if (numTexCoords >= 2)
 		{
-			if (!materials[i].Write(stream))
+			_StreamData.flags |= rpGEOMETRYTEXTURED;
+			_StreamData.flags |= rpGEOMETRYTEXTURED2;
+		}
+		_StreamData.nativeFlags = 0;
+		_StreamData.numMorphTargets = 1;
+		_StreamData.numVertices = totalNumVertex;
+		_StreamData.numFaces = totalNumIndex / 3;
+		if (!gtaRwStreamWrite(stream, &_StreamData, 16))
+			return false;
+		if (hasColors && !gtaRwStreamWrite(stream, colors, 4 * totalNumVertex))
+			return false;
+		for (int i = 0; i < numTexCoords; i++)
+		{
+			if (!gtaRwStreamWrite(stream, texCoords[i], 8 * totalNumVertex))
 				return false;
 		}
+		if (!gtaRwStreamWrite(stream, triangles, 8 * (totalNumIndex / 3)))
+			return false;
+		_StreamData.MorphTarget.x = bsphere.center.x;
+		_StreamData.MorphTarget.y = bsphere.center.y;
+		_StreamData.MorphTarget.z = bsphere.center.z;
+		_StreamData.MorphTarget.r = bsphere.radius;
+		_StreamData.MorphTarget.hasPositions = hasPositions;
+		_StreamData.MorphTarget.hasNormals = hasNormals;
+		if (!gtaRwStreamWrite(stream, &_StreamData.MorphTarget, 24))
+			return false;
+		if (hasPositions && !gtaRwStreamWrite(stream, positions, 12 * totalNumVertex))
+			return false;
+		if (hasNormals && !gtaRwStreamWrite(stream, normals, 12 * totalNumVertex))
+			return false;
+		// write materials
+		if (!gtaRwStreamWriteVersionedChunkHeader(stream, rwID_MATLIST, 4 * numMaterials + 16 + materialsSize, 0x36003, 0xFFFF))
+			return false;
+		if (!gtaRwStreamWriteVersionedChunkHeader(stream, rwID_STRUCT, 4 * numMaterials + 4, 0x36003, 0xFFFF))
+			return false;
+		if (!gtaRwStreamWrite(stream, &numMaterials, 4))
+			return false;
+		if (numMaterials > 0)
+		{
+			matData = new signed int[numMaterials];
+			memset(matData, 0xFF, 4 * numMaterials);
+			if (!gtaRwStreamWrite(stream, matData, 4 * numMaterials))
+			{
+				delete[] matData;
+				return false;
+			}
+			delete[] matData;
+			for (UINT i = 0; i < numMaterials; i++)
+			{
+				if (!materials[i].Write(stream))
+					return false;
+			}
+		}
+		for (UINT i = 0; i < meshes.size(); i++)
+			meshesSize += 8 + 4 * meshes[i].numIndices;
+		if (!gtaRwStreamWriteVersionedChunkHeader(stream, rwID_EXTENSION, 24 + meshesSize, 0x36003, 0xFFFF))
+			return false;
+		// Write Bin Mesh data
+		if (!gtaRwStreamWriteVersionedChunkHeader(stream, 0x50E, 12 + meshesSize, 0x36003, 0xFFFF))
+			return false;
+		meshHeader.flags = 0;
+		meshHeader.numMeshes = meshes.size();
+		meshHeader.totalIndicesInMesh = totalNumIndex;
+		if (!gtaRwStreamWrite(stream, &meshHeader, 12))
+			return false;
+		for (UINT i = 0; i < meshes.size(); i++)
+		{
+			if (!gtaRwStreamWrite(stream, &meshes[i], 8))
+				return false;
+			if (!gtaRwStreamWrite(stream, meshes[i].indices, 4 * meshes[i].numIndices))
+				return false;
+		}
+		return true;
 	}
-	for (UINT i = 0; i < meshes.size(); i++)
-		meshesSize += 8 + 4 * meshes[i].numIndices;
-	if (!gtaRwStreamWriteVersionedChunkHeader(stream, rwID_EXTENSION, 24 + meshesSize, 0x36003, 0xFFFF))
-		return false;
-	// Write Bin Mesh data
-	if (!gtaRwStreamWriteVersionedChunkHeader(stream, 0x50E, 12 + meshesSize, 0x36003, 0xFFFF))
-		return false;
-	meshHeader.flags = 0;
-	meshHeader.numMeshes = meshes.size();
-	meshHeader.totalIndicesInMesh = totalNumIndex;
-	if (!gtaRwStreamWrite(stream, &meshHeader, 12))
-		return false;
-	for (UINT i = 0; i < meshes.size(); i++)
+	unsigned int GetStreamSize()
 	{
-		if (!gtaRwStreamWrite(stream, &meshes[i], 8))
-			return false;
-		if (!gtaRwStreamWrite(stream, meshes[i].indices, 4 * meshes[i].numIndices))
-			return false;
+		unsigned int materialsSize = 0;
+		unsigned int meshesSize = 0;
+		for (UINT i = 0; i < meshes.size(); i++)
+			meshesSize += 8 + 4 * meshes[i].numIndices;
+		for (UINT i = 0; i < materials.size(); i++)
+			materialsSize += materials[i].GetStreamSize() + 12;
+		return 36 + 16 + hasColors * (4 * totalNumVertex) +
+			hasNormals * (12 * totalNumVertex) + hasPositions * (12 * totalNumVertex) + 24 + 8 * (totalNumIndex / 3) +
+			8 * numTexCoords * totalNumVertex + 4 * materials.size() + 16 + materialsSize + 12 + 12 + meshesSize;
 	}
-	return true;
-}
-unsigned int GetStreamSize()
-{
-	unsigned int materialsSize = 0;
-	unsigned int meshesSize = 0;
-	for (UINT i = 0; i < meshes.size(); i++)
-		meshesSize += 8 + 4 * meshes[i].numIndices;
-	for (UINT i = 0; i < materials.size(); i++)
-		materialsSize += materials[i].GetStreamSize() + 12;
-	return 36 + 16 + hasColors * (4 * totalNumVertex) +
-		hasNormals * (12 * totalNumVertex) + hasPositions * (12 * totalNumVertex) + 24 + 8 * (totalNumIndex / 3) +
-		8 * numTexCoords * totalNumVertex + 4 * materials.size() + 16 + materialsSize + 12 + 12 + meshesSize;
-}
-};	
+};
 
 #include "Skeleton.h"
 
