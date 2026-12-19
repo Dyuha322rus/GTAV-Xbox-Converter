@@ -578,16 +578,18 @@ public:
 
 				// 2. Декали (Alpha и Dirt): альфу прячем в синий канал B, R и G хранят свет (и tint для decal_tnt)
 				bool isDecalMesh = (dType == GTAV_MAT_DECAL_ALPHA || dType == GTAV_MAT_DECAL_DIRT || dType == GTAV_MAT_NORMAL_DECAL);
+				bool geomHasColor = geometries[i].rageDeclaration.usedElements.m_bColor ||
+					geometries[i].rageDeclaration.usedElements.m_bSpecularColor;
 
 				for (UINT j = 0; j < geometries[i].vertexCount; j++)
 				{
 					UINT v = vOffset + j;
 
 					// После color.SwapData() в памяти лежит RGBA: R = &0xFF, G = >>8, B = >>16, A = >>24
-					unsigned char origB = hadOriginalColors ? (colors[v] & 0xFF) : 255;
-					unsigned char origG = hadOriginalColors ? ((colors[v] >> 8) & 0xFF) : 255;
-					unsigned char origR = hadOriginalColors ? ((colors[v] >> 16) & 0xFF) : 255;
-					unsigned char origAlpha = hadOriginalColors ? ((colors[v] >> 24) & 0xFF) : 255;
+					unsigned char origB = geomHasColor ? (colors[v] & 0xFF) : 0;
+					unsigned char origG = geomHasColor ? ((colors[v] >> 8) & 0xFF) : 255;
+					unsigned char origR = geomHasColor ? ((colors[v] >> 16) & 0xFF) : 255;
+					unsigned char origAlpha = geomHasColor ? ((colors[v] >> 24) & 0xFF) : 255;
 
 					float intensity = normals[v].x * sunDir.x + normals[v].y * sunDir.y + normals[v].z * sunDir.z;
 					if (intensity < 0.0f) intensity = 0.0f;
@@ -612,6 +614,7 @@ public:
 						colors[v] = (255 << 24) | (outB << 16) | (outG << 8) | outR;
 					}
 				}
+
 				vOffset += geometries[i].vertexCount;
 			}
 		}

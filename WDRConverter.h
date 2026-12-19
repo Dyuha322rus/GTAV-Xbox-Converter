@@ -58,7 +58,7 @@ const char* ResolveShaderName(unsigned int nameHash, unsigned int spsHash = 0)
 			"normal.sps", "normal_tnt.sps", "normal_spec.sps", "normal_spec_tnt.sps", "normal_spec_pxm.sps",
 			"decal.sps", "decal_tnt.sps", "normal_decal.sps", "normal_spec_decal.sps",
 			"decal_dirt.sps", "decal_shadow.sps", "decal_glue.sps", "decal_spec_only.sps", "decal_amb_only.sps",
-			"spec.sps", "spec_tnt.sps", "normal_detail.sps", "normal_detail_tnt.sps", "normal_spec_detail.sps",
+			"spec.sps", "spec_tnt.sps", "normal_detail.sps", "normal_detail_tnt.sps", "normal_spec_detail.sps", "normal_spec_detail_tnt.sps",
 			"cable.sps", "cable_tnt.sps", "terrain_cb_w_4lyr.sps", "terrain_cb_w_4lyr_tnt.sps", "terrain_cb_w_4lyr_cm.sps", "terrain_cb_w_4lyr_cm_tnt.sps",
 			"terrain_cb_4lyr.sps", "terrain_cb_4lyr_cm.sps", "terrain_cb_4lyr_cm_tnt.sps",
 			"terrain_cb_w_4lyr_2tex.sps", "terrain_cb_w_4lyr_2tex_pxm.sps",
@@ -84,7 +84,7 @@ const char* ResolveShaderName(unsigned int nameHash, unsigned int spsHash = 0)
 		"terrain_cb_4lyr_cm", "terrain_cb_4lyr_cm_tnt",
 		"emissive", "emissivenight", "glass", "glass_pv", "glass_env", "glass_spec",
 		"trees", "trees_tnt", "trees_lod", "trees_lod_tnt", "trees_normal", "trees_normal_spec", "trees_normal_diffspec_tnt",
-		"spec", "spec_tnt", "normal_detail", "normal_detail_tnt", "normal_spec_detail", "cable", "cable_tnt", "normal_decal_tnt",
+		"spec", "spec_tnt", "normal_detail", "normal_detail_tnt", "normal_spec_detail", "normal_spec_detail_tnt", "cable", "cable_tnt", "normal_decal_tnt",
 		"trees_normal_tnt", "trees_normal_spec_tnt", "trees_normal_diffspec"
 	};
 

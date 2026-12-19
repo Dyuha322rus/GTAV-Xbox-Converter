@@ -332,6 +332,7 @@ public:
 			hash == GetHashKey("normal_detail", 0) ||
 			hash == GetHashKey("normal_detail_tnt", 0) ||
 			hash == GetHashKey("normal_spec_detail", 0) ||
+			hash == GetHashKey("normal_spec_detail_tnt", 0) ||
 			hash == GetHashKey("spec", 0) ||
 			hash == GetHashKey("spec_tnt", 0))
 		{
@@ -365,6 +366,7 @@ public:
 			hash == GetHashKey("normal_tnt", 0) ||
 			hash == GetHashKey("normal_spec_tnt", 0) ||
 			hash == GetHashKey("normal_detail_tnt", 0) ||
+			hash == GetHashKey("normal_spec_detail_tnt", 0) ||
 			hash == GetHashKey("normal_spec_decal_tnt", 0) ||
 			hash == GetHashKey("spec_tnt", 0) ||
 			hash == GetHashKey("cutout_tnt", 0) ||

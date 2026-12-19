@@ -1,13 +1,7 @@
 Building option: game GTASA
-[XFT] prop_dumpster_02b -> FC8394AC
-  [Mat 0] spec_tnt.sps
-  [Diffuse] tex: prop_dumpster_02_tintb
-  [Mat 1] default.sps
-  [Diffuse] tex: prop_skip_inner_a
-  [Mat 2] decal.sps
-  [Diffuse] tex: prop_dumpster_decal01prop_dumpster_decal01_a
-  [Mat 3] default_tnt.sps
-  [Diffuse] tex: prop_dumpster_02_tintb
-  [COL3] Extracted 68 verts, 104 tris for FC8394AC
+[XFT] prop_pallet_pile_02 -> FFC4E948
+  [Mat 0] default.sps
+  [Diffuse] tex: prop_pallet_01a
+  [COL3] Extracted 365 verts, 552 tris for FFC4E948
 
 Conversion finished.
